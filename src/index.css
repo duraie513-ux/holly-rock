@@ -1,0 +1,26 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background: #111110;
+  color: #f0eee8;
+}
+
+button {
+  font-family: inherit;
+}
+
+::selection {
+  background: #dc7656;
+  color: #111110;
+}
