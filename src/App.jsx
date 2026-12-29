@@ -531,6 +531,83 @@ if (selected.source === "tvmaze") {
 
   fetchDetails();
 }, [selected]);
+  useEffect(() => {
+  if (!API_KEY) return;
+
+  let cancelled = false;
+
+  const loadHomeMovies = async () => {
+    setHomeLoading(true);
+
+    try {
+      const response = await fetch(
+        `https://www.omdbapi.com/?apikey=${API_KEY}&s=the&type=movie&page=${homePage}`
+      );
+
+      const data = await response.json();
+
+      if (cancelled) return;
+
+      if (data.Response === "True") {
+        const newMovies = data.Search.map(movie => ({
+          id: movie.imdbID,
+          title: movie.Title,
+          year: movie.Year,
+          genre: "All",
+          rating: "N/A",
+          type: movie.Type,
+          source: "omdb",
+          image: movie.Poster !== "N/A" ? movie.Poster : "",
+          desc: "Discover this title on HOLLY ROCK."
+        }));
+
+        setHomeMovies(prev => {
+          const existingIds = new Set(prev.map(movie => String(movie.id)));
+          return [
+            ...prev,
+            ...newMovies.filter(movie => !existingIds.has(String(movie.id)))
+          ];
+        });
+
+        if (homePage * 10 >= Number(data.totalResults)) {
+          setHomeHasMore(false);
+        }
+      } else {
+        setHomeHasMore(false);
+      }
+    } catch (error) {
+      console.error("Homepage movies error:", error);
+    } finally {
+      if (!cancelled) setHomeLoading(false);
+    }
+  };
+
+  loadHomeMovies();
+
+  return () => {
+    cancelled = true;
+  };
+}, [homePage]);
+  useEffect(() => {
+  const handleScroll = () => {
+    if (
+      page === "Home" &&
+      !search.trim() &&
+      !homeLoading &&
+      homeHasMore &&
+      window.innerHeight + window.scrollY >=
+        document.documentElement.scrollHeight - 500
+    ) {
+      setHomePage(prev => prev + 1);
+    }
+  };
+
+  window.addEventListener("scroll", handleScroll);
+
+  return () => {
+    window.removeEventListener("scroll", handleScroll);
+  };
+}, [page, search, homeLoading, homeHasMore]);
   const filtered = useMemo(() => {
   let result = search.trim()
   ? [
@@ -559,7 +636,7 @@ if (selected.source === "tvmaze") {
         desc: item.show.summary || "Discover this series on HOLLY ROCK."
       }))
     ]
-  : page === "History" ? historyItems : movies;
+  : page === "History" ? historyItems : page === "Library" ? movies : homeMovies;
 
     if (page === "Library") {
       result = result.filter(m => watchlist.some((id) => String(id) === String(m.id)));
@@ -571,7 +648,7 @@ if (selected.source === "tvmaze") {
       m.title.toLowerCase().includes(search.toLowerCase()) &&
       (genre === "All" || m.genre === genre)
     );
-  }, [page, search, genre, watchlist, watched, historyItems, apiMovies, tvShows]);
+  }, [page, search, genre, watchlist, watched, historyItems, apiMovies, tvShows, homeMovies]);
 
  const toggleWatchlist = async (id) => {
   if (!user) {
