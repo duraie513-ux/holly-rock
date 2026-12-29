@@ -422,6 +422,10 @@ useEffect(() => {
   const [tvShows, setTvShows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [homeMovies, setHomeMovies] = useState(movies);
+  const [homePage, setHomePage] = useState(1);
+  const [homeLoading, setHomeLoading] = useState(false);
+  const [homeHasMore, setHomeHasMore] = useState(true);
   useEffect(() => {
   if (!search.trim()) {
     setApiMovies([]);
